@@ -1,8 +1,11 @@
 torch
 transformers
+accelerate
+datasets==3.6.0
 sentencepiece
 librosa
 soundfile
 gradio
 jiwer
 pandas
+
