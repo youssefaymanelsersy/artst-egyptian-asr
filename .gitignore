@@ -1,0 +1,9 @@
+artst-egy-best/
+data/
+ckpt/
+*.wav
+*.safetensors
+*.bin
+__pycache__/
+.ipynb_checkpoints/
+.gradio/
