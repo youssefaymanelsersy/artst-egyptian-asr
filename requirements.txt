@@ -1,0 +1,8 @@
+torch
+transformers
+sentencepiece
+librosa
+soundfile
+gradio
+jiwer
+pandas
