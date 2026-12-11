@@ -19,7 +19,7 @@ table { font-size: 22px; }
 ;" data-marpit-pagination-total="11" data-size="16:9">
 <h1 id="egyptian-arabic-speech-recognition">Egyptian Arabic Speech Recognition</h1>
 <h2 id="fine-tuning-artst-for-the-egyptian-dialect">Fine-tuning ArTST for the Egyptian dialect</h2>
-<p>[Names] — Speech Recognition System project, Phase 2</p>
+<p>Youssef Ayman · Karim Abdellatif — Speech Recognition System project, Phase 2</p>
 <p><strong>Main paper:</strong> Djanibekov et al., <em>Dialectal Coverage and Generalization in Arabic Speech Recognition</em>, ACL 2025<br />
 <strong>Bonus:</strong> Özyilmaz et al., <em>Overcoming Data Scarcity in Multi-Dialectal Arabic ASR via Whisper Fine-Tuning</em>, INTERSPEECH 2025</p>
 </section>
@@ -136,7 +136,7 @@ table { font-size: 22px; }
 </tr>
 </tbody>
 </table>
-<p><span class="small">Normalization on both sides before scoring: أ/إ/آ → ا · ة → ه · ى → ي · no diacritics · no punctuation</span></p>
+<p><span class="small">Normalization on both sides before scoring: unify alef forms · taa marbuta → haa · alef maqsura → yaa · no diacritics · no punctuation</span></p>
 </section>
 </foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="6" data-paginate="true" data-theme="default" data-style="section { font-size: 26px; padding: 40px 60px; }
 h1 { color: #1f4e79; font-size: 40px; }
@@ -217,10 +217,11 @@ table { font-size: 22px; }
 .small { font-size: 20px; color: #555; }
 ;" data-marpit-pagination-total="11" data-size="16:9">
 <h1 id="error-analysis--challenges">Error analysis &amp; challenges</h1>
-<p><img src="../results/figures/error_types.png" alt="" style="width:620px;" /></p>
+<p><img src="../results/figures/error_types.png" alt="" style="width:500px;" /></p>
 <ul>
 <li><strong>Deletions −54%:</strong> the baseline skipped Egyptian words; fine-tuned transcribes them</li>
-<li>Top &quot;errors&quot; are <strong>spelling variants</strong> (لاعيبه / لعيبه, في / فيه): why MGB-3 uses 4 references</li>
+<li>Top &quot;errors&quot; are <strong>spelling variants</strong> of the same word, e.g. لاعيبه vs لعيبه</li>
+<li>This is why MGB-3 is officially scored against 4 reference transcriptions</li>
 <li>Code-switched clips: 54.5 → 42.9 WER (10 clips)</li>
 </ul>
 <p><span class="small">Challenges: no dialect labels in HF MASC · only 8 h of MGB-3 still online · GPU memory with 30 s clips · learning rate</span></p>

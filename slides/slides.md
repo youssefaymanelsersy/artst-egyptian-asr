@@ -13,7 +13,7 @@ style: |
 # Egyptian Arabic Speech Recognition
 ## Fine-tuning ArTST for the Egyptian dialect
 
-[Names] — Speech Recognition System project, Phase 2
+Youssef Ayman · Karim Abdellatif — Speech Recognition System project, Phase 2
 
 **Main paper:** Djanibekov et al., *Dialectal Coverage and Generalization in Arabic Speech Recognition*, ACL 2025
 **Bonus:** Özyilmaz et al., *Overcoming Data Scarcity in Multi-Dialectal Arabic ASR via Whisper Fine-Tuning*, INTERSPEECH 2025
@@ -63,7 +63,7 @@ style: |
 | Train | MGB-3 (6.1 h) + Egyptian top-up (4.0 h) | 10.1 |
 | Dev / Test | MGB-3 only, held-out videos | 0.77 / 0.81 |
 
-<span class="small">Normalization on both sides before scoring: أ/إ/آ → ا · ة → ه · ى → ي · no diacritics · no punctuation</span>
+<span class="small">Normalization on both sides before scoring: unify alef forms · taa marbuta → haa · alef maqsura → yaa · no diacritics · no punctuation</span>
 
 ---
 
@@ -101,10 +101,11 @@ style: |
 
 # Error analysis & challenges
 
-![w:620](../results/figures/error_types.png)
+![w:500](../results/figures/error_types.png)
 
 - **Deletions −54%:** the baseline skipped Egyptian words; fine-tuned transcribes them
-- Top "errors" are **spelling variants** (لاعيبه / لعيبه, في / فيه): why MGB-3 uses 4 references
+- Top "errors" are **spelling variants** of the same word, e.g. لاعيبه vs لعيبه
+- This is why MGB-3 is officially scored against 4 reference transcriptions
 - Code-switched clips: 54.5 → 42.9 WER (10 clips)
 
 <span class="small">Challenges: no dialect labels in HF MASC · only 8 h of MGB-3 still online · GPU memory with 30 s clips · learning rate</span>
