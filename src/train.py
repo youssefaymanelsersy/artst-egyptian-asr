@@ -1,7 +1,7 @@
 """Fine-tune ArTST v2 (SpeechT5) for Egyptian Arabic ASR.
 
 Follows the paper's downstream recipe at course scale: start from the released ArTST v2
-MGB-2 ASR checkpoint, Adam(W) with a tri-stage LR schedule (peak 6e-5), freeze the
+MGB-2 ASR checkpoint, Adam(W) with a tri-stage LR schedule (peak 3e-5; the paper's 6e-5 destabilized training, see README), freeze the
 convolutional feature encoder, validate with WER on dev, early-stop, keep the best checkpoint.
 
 Example
@@ -52,11 +52,11 @@ def main():
     ap.add_argument("--data", required=True, help="directory with manifests/ and audio/")
     ap.add_argument("--model", default="MBZUAI/artst_asr_v2")
     ap.add_argument("--out", default="artst-egy-best", help="where the best model is saved")
-    ap.add_argument("--lr", type=float, default=6e-5)
-    ap.add_argument("--epochs", type=int, default=10)
+    ap.add_argument("--lr", type=float, default=3e-5)
+    ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--grad-accum", type=int, default=8)
-    ap.add_argument("--patience", type=int, default=3, help="early stopping (evaluations without improvement)")
+    ap.add_argument("--patience", type=int, default=5, help="early stopping (evaluations without improvement)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--pilot", action="store_true", help="100 steps on 400 clips to test the pipeline")
     args = ap.parse_args()
@@ -78,7 +78,7 @@ def main():
 
     steps_per_epoch = math.ceil(len(train_ds) / (args.batch_size * args.grad_accum))
     total_steps = 100 if args.pilot else steps_per_epoch * args.epochs
-    eval_steps = 50 if args.pilot else steps_per_epoch
+    eval_steps = 50 if args.pilot else steps_per_epoch // 2
     print(f"steps/epoch {steps_per_epoch} | total steps {total_steps}")
 
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],

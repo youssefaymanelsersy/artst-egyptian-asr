@@ -9,3 +9,4 @@ gradio
 jiwer
 pandas
 
+matplotlib
