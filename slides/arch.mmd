@@ -1,0 +1,7 @@
+flowchart LR
+  A[Raw waveform<br/>16 kHz] --> B[Speech pre-net<br/>conv feature encoder<br/>frozen]
+  B --> C[Transformer encoder<br/>12 layers]
+  C --> D[Transformer decoder<br/>6 layers + cross-attention]
+  E[Previous characters] --> F[Text pre-net<br/>embeddings] --> D
+  D --> G[Text post-net<br/>softmax over 114 chars]
+  G --> H[Greedy / beam search] --> I[Egyptian Arabic text]

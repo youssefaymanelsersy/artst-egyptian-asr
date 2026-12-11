@@ -1,0 +1,10 @@
+flowchart LR
+  A[MGB-3 Egyptian<br/>8.0 h, video order] --> C[Block split + buffers<br/>train / dev / test]
+  B[Egyptian-dialect-100k<br/>~4 h top-up] --> D[Train only]
+  C --> E[Filter 1–30 s<br/>vocab check]
+  D --> E
+  E --> F[Normalize text<br/>alef, taa, ya, diacritics]
+  F --> G[Augment<br/>gain + noise]
+  G --> H[Fine-tune ArTST v2<br/>Kaggle T4]
+  H --> I[Evaluate WER / CER]
+  H --> J[Gradio demo]
