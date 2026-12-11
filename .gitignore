@@ -8,3 +8,6 @@ __pycache__/
 .ipynb_checkpoints/
 .gradio/
 .venv/
+artst-egy-best-run1/
+tmp_run2/
+demo_clips/

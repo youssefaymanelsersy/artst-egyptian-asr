@@ -1,0 +1,22 @@
+{
+  "E0_zero_shot_greedy": {
+    "wer": 48.86,
+    "cer": 28.09
+  },
+  "E0_zero_shot_beam4": {
+    "wer": 44.13,
+    "cer": 23.9
+  },
+  "E2_finetuned_greedy": {
+    "wer": 40.46,
+    "cer": 19.2
+  },
+  "E2_finetuned_beam4": {
+    "wer": 38.02,
+    "cer": 18.7
+  },
+  "train_hours": 10.09,
+  "test_clips": 116,
+  "best_checkpoint": "/kaggle/working/ckpt/checkpoint-2442",
+  "pilot": false
+}

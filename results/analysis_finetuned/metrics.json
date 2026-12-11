@@ -1,0 +1,41 @@
+{
+  "overall": {
+    "wer": 38.02,
+    "cer": 18.7
+  },
+  "error_counts": {
+    "substitutions": 1638,
+    "deletions": 424,
+    "insertions": 608,
+    "reference_words": 7022
+  },
+  "by_duration": {
+    "<10s": {
+      "clips": 3,
+      "wer": 33.33,
+      "cer": 14.35
+    },
+    "10-20s": {
+      "clips": 7,
+      "wer": 26.23,
+      "cer": 10.18
+    },
+    "20-30s": {
+      "clips": 106,
+      "wer": 38.59,
+      "cer": 19.12
+    }
+  },
+  "by_code_switching": {
+    "Arabic only": {
+      "clips": 106,
+      "wer": 37.44,
+      "cer": 18.21
+    },
+    "code-switched": {
+      "clips": 10,
+      "wer": 42.93,
+      "cer": 22.89
+    }
+  }
+}
