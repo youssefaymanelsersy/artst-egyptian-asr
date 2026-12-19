@@ -1,12 +1,12 @@
-torch
-transformers
-accelerate
+torch==2.15.0
+transformers==5.27.0
+accelerate==1.16.0
 datasets==3.6.0
-sentencepiece
-librosa
-soundfile
-gradio
-jiwer
-pandas
+sentencepiece==0.2.3
+librosa==1.0.1
+soundfile==0.14.0
+gradio==6.33.0
+jiwer==4.0.0
+pandas==3.1.2
 
-matplotlib
+matplotlib==3.11.2

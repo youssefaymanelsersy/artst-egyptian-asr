@@ -29,7 +29,11 @@ def load(name):
 
 @torch.no_grad()
 def decode_chunk(proc, model, chunk, beams):
-    """Return (n-best texts, per-character confidence for each)."""
+    """Return (n-best texts, normalized decoding scores for each).
+
+    Scores rank hypotheses produced by this model; they are not calibrated
+    probabilities and must not be interpreted as confidence.
+    """
     inputs = proc(audio=chunk, sampling_rate=SR, return_tensors="pt").to(device)
     n_best = min(3, beams)
     out = model.generate(**inputs, max_length=MAX_GEN, num_beams=beams,
@@ -62,10 +66,10 @@ def transcribe(audio_path, model_name, beams):
             alts = list(zip(texts, cs))
 
     transcript = " ".join(pieces).strip()
-    conf_txt = f"{100 * float(np.mean(confs)):.1f}% (avg. per-character probability) | " \
+    conf_txt = f"{float(np.mean(confs)):.3f} (normalized decoding score; not calibrated confidence) | " \
                f"{len(wav) / SR:.1f} s audio | decoding: {'greedy' if beams == 1 else f'beam {beams}'}"
     if alts and len(alts) > 1:
-        alt_txt = "\n".join(f"{i + 1}. ({100 * c:.1f}%) {t}" for i, (t, c) in enumerate(alts))
+        alt_txt = "\n".join(f"{i + 1}. (score {c:.3f}) {t}" for i, (t, c) in enumerate(alts))
     elif alts:
         alt_txt = "Use beam size ≥ 2 to see alternative hypotheses."
     else:
@@ -84,7 +88,7 @@ with gr.Blocks(title="Egyptian Arabic ASR — ArTST") as demo:
             beams = gr.Slider(1, 8, value=4, step=1, label="Beam size (1 = greedy)")
             btn = gr.Button("Transcribe", variant="primary")
     out_text = gr.Textbox(label="Transcript", rtl=True, lines=4)
-    out_conf = gr.Textbox(label="Confidence")
+    out_conf = gr.Textbox(label="Decoding score (not calibrated confidence)")
     out_alts = gr.Textbox(label="Alternative hypotheses (n-best)", rtl=True, lines=4)
     btn.click(transcribe, [audio, model_dd, beams], [out_text, out_conf, out_alts])
 

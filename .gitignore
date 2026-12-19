@@ -8,9 +8,16 @@ __pycache__/
 .ipynb_checkpoints/
 .gradio/
 .venv/
+.modal-venv/
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
 artst-egy-best-run1/
 tmp_run2/
 demo_clips/
 PRESENTATION.md
 slides/puppeteer.json
 NOTES.md
+frontend/.env.production
+frontend/.env.local
+*.tsbuildinfo

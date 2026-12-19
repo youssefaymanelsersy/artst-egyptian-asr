@@ -1,6 +1,6 @@
 # Egyptian Arabic ASR — Fine-tuning ArTST v2
 
-Implementation of **Djanibekov et al., "Dialectal Coverage and Generalization in Arabic Speech Recognition" (ACL 2025)** for Egyptian Arabic: the released ArTST v2 checkpoint is fine-tuned on ~10 h of Egyptian speech and evaluated on held-out MGB-3 broadcast data.
+Implementation of **Djanibekov et al., "Dialectal Coverage and Generalization in Arabic Speech Recognition" (ACL 2025)** for Egyptian Arabic: the released ArTST v2 checkpoint is fine-tuned on ~10 h of Egyptian speech and evaluated on a held-out MGB-3 broadcast segment.
 
 **Model weights:** https://huggingface.co/youssefayman1/artst-egyptian-asr
 
@@ -53,7 +53,7 @@ Training objective: cross-entropy on the next character. Decoding: greedy or bea
 | test | MGB-3 (clips 1043–1158) | 116 | 0.81 |
 | **total** | | **6,733** | **11.66** |
 
-- MGB-3 clips are stored in video order; splits are contiguous blocks separated by 25-clip buffers so no video appears in two splits. Dev/test are pure MGB-3.
+- MGB-3 clips are stored in video order; splits are contiguous blocks separated by 25-clip buffers to **reduce source leakage**. The downloaded data has no reliable video/source ID, so complete video-level separation cannot be verified. Dev/test are pure MGB-3.
 - Filters: 1–30.5 s, ≤550 characters, no characters outside the model vocabulary (176 clips dropped, mostly <1 s).
 - Text normalization (`src/normalize.py`), applied to training targets and to **both** reference and hypothesis before scoring: remove diacritics and tatweel, أ/إ/آ → ا, ة → ه, ى → ي, lowercase Latin, remove punctuation.
 - Training augmentation: random gain (p=0.5) and additive Gaussian noise at 15–30 dB SNR (p=0.3).
@@ -74,7 +74,7 @@ Training objective: cross-entropy on the next character. Decoding: greedy or bea
 ## Repository
 
 ```
-app.py                  Gradio demo (upload/record, baseline vs fine-tuned, beam size, confidence, n-best)
+app.py                  Gradio demo (upload/record, baseline vs fine-tuned, beam size, n-best)
 src/normalize.py        Arabic text normalization
 src/common.py           audio loading, augmentation, dataset, batching, decoding, scoring
 src/prepare_data.py     build audio + train/dev/test manifests from Hugging Face
@@ -86,6 +86,19 @@ src/plot_results.py     figures
 notebooks/              the Kaggle notebooks that produced the reported results
 results/                metrics, predictions, training logs, error reports, figures
 ```
+
+## Reproducibility
+
+The reported run uses seed 42, the frozen configuration in `results/results_run2.json`,
+and the saved per-clip predictions in `results/test_predictions_run2.csv`. Raw audio and
+model weights are intentionally excluded from Git because of their size and source terms.
+
+For a new run, `prepare_data.py` writes `data/manifests/provenance.json`, recording the
+source dataset IDs, requested dataset revisions, preparation arguments, tokenizer ID, and
+output split summary. Pass immutable Hugging Face commit IDs with `--mgb3-revision` and
+`--topup-revision` when making a final archival run. The manifests contain stable clip IDs
+(`mgb3:<row>` and `egy100k:<stream-row>`) so selected examples can be audited without
+committing audio.
 
 ## Usage
 
@@ -125,6 +138,7 @@ Tested on Kaggle (Python 3.13, T4 GPU) and Ubuntu (Python 3.14, CPU inference). 
 - Test set is small (116 clips) and broadcast-only; no gender, age or regional breakdown is available for these clips.
 - More insertions after fine-tuning (occasional repetition under greedy decoding).
 - Training data mixes broadcast (MGB-3) and short read/web clips (top-up).
+- Clip-order buffers reduce but do not prove video/source separation because reliable source IDs are unavailable.
 
 ## License
 

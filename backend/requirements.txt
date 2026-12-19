@@ -1,0 +1,9 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+transformers==5.20.2
+torch==2.9.0
+sentencepiece==0.2.3
+librosa==1.0.1
+soundfile==0.14.0
+numpy==2.3.0
