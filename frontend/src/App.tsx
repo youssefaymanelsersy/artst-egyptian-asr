@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 
 type ModelName = 'artst' | 'whisper'
 type ModelInfo = { name: ModelName; model_id: string | null; status: string; detail?: string | null }
@@ -16,6 +16,12 @@ async function apiError(response: Response) {
   return payload.detail || `Request failed (${response.status})`
 }
 
+function recordingExtension(mimeType: string) {
+  if (mimeType.includes('mp4')) return 'm4a'
+  if (mimeType.includes('ogg')) return 'ogg'
+  return 'webm'
+}
+
 export default function App() {
   const [models, setModels] = useState<ModelInfo[]>([])
   const [selectedModel, setSelectedModel] = useState<ModelName>('artst')
@@ -24,6 +30,10 @@ export default function App() {
   const [results, setResults] = useState<Result[]>([])
   const [status, setStatus] = useState('Checking available models…')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const chunksRef = useRef<Blob[]>([])
 
   const whisperReady = useMemo(
     () => models.find((model) => model.name === 'whisper')?.status === 'ready',
@@ -44,6 +54,10 @@ export default function App() {
       .catch(() => setStatus('Backend is unavailable. Start the FastAPI service and try again.'))
   }, [])
 
+  useEffect(() => () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+  }, [])
+
   const chooseAudio = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
     setAudio(file)
@@ -51,9 +65,73 @@ export default function App() {
     if (file) setStatus(`${file.name} selected.`)
   }
 
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setStatus('Audio recording is not supported by this browser. Please choose an audio file instead.')
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
+      const supportedTypes = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/ogg;codecs=opus',
+        'audio/mp4',
+      ]
+      const mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      chunksRef.current = []
+      recorderRef.current = recorder
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data)
+      }
+      recorder.onerror = () => {
+        setStatus('Recording failed. Please try again or choose an audio file.')
+        setIsRecording(false)
+        stream.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+      }
+      recorder.onstop = () => {
+        const actualMimeType = recorder.mimeType || mimeType || 'audio/webm'
+        const blob = new Blob(chunksRef.current, { type: actualMimeType })
+        const file = new File([blob], `recording-${Date.now()}.${recordingExtension(actualMimeType)}`, {
+          type: actualMimeType,
+        })
+        stream.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+        recorderRef.current = null
+        setIsRecording(false)
+        if (file.size === 0) {
+          setStatus('No audio was captured. Please record again.')
+          return
+        }
+        setAudio(file)
+        setResults([])
+        setStatus(`Recording ready: ${file.name}`)
+      }
+      recorder.start()
+      setAudio(null)
+      setResults([])
+      setIsRecording(true)
+      setStatus('Recording… click Stop recording when finished.')
+    } catch (error) {
+      setStatus(
+        error instanceof Error && error.name === 'NotAllowedError'
+          ? 'Microphone permission was denied. Allow microphone access or choose an audio file.'
+          : 'Could not access the microphone. Please check your device settings or choose an audio file.',
+      )
+    }
+  }
+
+  const stopRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+  }
+
   const submit = async () => {
     if (!audio) {
-      setStatus('Choose an audio file first.')
+      setStatus('Record or choose an audio file first.')
       return
     }
     if (compare && !whisperReady) {
@@ -84,13 +162,29 @@ export default function App() {
       <header>
         <p className="eyebrow">Unified deployment</p>
         <h1>Egyptian Arabic ASR</h1>
-        <p>Upload speech, select a model, and receive an Arabic transcription.</p>
+        <p>Record or upload speech, select a model, and receive an Arabic transcription.</p>
       </header>
 
       <section className="panel controls" aria-label="Transcription controls">
+        <div className="recording">
+          <span className="input-heading">Record audio</span>
+          <div className="recording-actions">
+            <button type="button" className="record-button" onClick={startRecording} disabled={isRecording || isSubmitting}>
+              <span className="record-dot" aria-hidden="true" />
+              Start recording
+            </button>
+            <button type="button" className="stop-button" onClick={stopRecording} disabled={!isRecording || isSubmitting}>
+              Stop recording
+            </button>
+          </div>
+          <small className="input-hint">Your browser will ask for microphone permission.</small>
+        </div>
+
+        <div className="input-divider"><span>or upload a file</span></div>
+
         <label className="upload">
           <span>Audio file</span>
-          <input type="file" accept="audio/*,.webm" onChange={chooseAudio} />
+          <input type="file" accept="audio/*,.webm" onChange={chooseAudio} disabled={isRecording || isSubmitting} />
           <strong>{audio?.name || 'Choose WAV, MP3, FLAC, OGG, M4A, or WebM'}</strong>
         </label>
 
@@ -121,7 +215,7 @@ export default function App() {
           Compare both models on this audio
         </label>
 
-        <button type="button" onClick={submit} disabled={!audio || isSubmitting}>
+        <button type="button" onClick={submit} disabled={!audio || isRecording || isSubmitting}>
           {isSubmitting ? 'Transcribing…' : compare ? 'Compare models' : 'Transcribe'}
         </button>
         <p className="status" role="status">{status}</p>
