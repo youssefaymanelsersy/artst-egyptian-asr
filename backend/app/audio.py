@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,8 +34,18 @@ def load_audio(path: Path) -> np.ndarray:
         if sample_rate != SAMPLE_RATE:
             waveform = librosa.resample(waveform, orig_sr=sample_rate, target_sr=SAMPLE_RATE)
     except Exception:
-        # librosa handles common browser-recorded formats that soundfile may reject.
-        waveform, _ = librosa.load(path, sr=SAMPLE_RATE, mono=True)
+        # Use FFmpeg directly for browser recordings such as WebM/Opus.
+        decoded = subprocess.run(
+            [
+                "ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
+                "-f", "f32le", "-acodec", "pcm_f32le",
+                "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1",
+            ],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+        waveform = np.frombuffer(decoded.stdout, dtype=np.float32)
     if waveform.size == 0:
         raise AudioValidationError("The uploaded audio contains no samples.")
     return np.asarray(waveform, dtype=np.float32)
