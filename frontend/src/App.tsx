@@ -22,11 +22,20 @@ function recordingExtension(mimeType: string) {
   return 'webm'
 }
 
+function formatDuration(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
+  const wholeSeconds = Math.floor(seconds)
+  return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`
+}
+
 export default function App() {
   const [models, setModels] = useState<ModelInfo[]>([])
   const [selectedModel, setSelectedModel] = useState<ModelName>('artst')
   const [compare, setCompare] = useState(false)
   const [audio, setAudio] = useState<File | null>(null)
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [audioDuration, setAudioDuration] = useState<number | null>(null)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [results, setResults] = useState<Result[]>([])
   const [status, setStatus] = useState('Checking available models…')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -34,6 +43,8 @@ export default function App() {
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  const recordingStartedAtRef = useRef<number | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const whisperReady = useMemo(
     () => models.find((model) => model.name === 'whisper')?.status === 'ready',
@@ -54,6 +65,28 @@ export default function App() {
       .catch(() => setStatus('Backend is unavailable. Start the FastAPI service and try again.'))
   }, [])
 
+  useEffect(() => {
+    if (!audio) {
+      setAudioUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(audio)
+    setAudioUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [audio])
+
+  useEffect(() => {
+    if (!isRecording) return
+    const updateElapsed = () => {
+      if (recordingStartedAtRef.current !== null) {
+        setElapsedSeconds(Math.floor((Date.now() - recordingStartedAtRef.current) / 1000))
+      }
+    }
+    updateElapsed()
+    const interval = window.setInterval(updateElapsed, 250)
+    return () => window.clearInterval(interval)
+  }, [isRecording])
+
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
@@ -61,8 +94,10 @@ export default function App() {
   const chooseAudio = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
     setAudio(file)
+    setAudioDuration(null)
+    setElapsedSeconds(0)
     setResults([])
-    if (file) setStatus(`${file.name} selected.`)
+    if (file) setStatus(`${file.name} selected. Preview it before transcribing.`)
   }
 
   const startRecording = async () => {
@@ -92,8 +127,12 @@ export default function App() {
         setIsRecording(false)
         stream.getTracks().forEach((track) => track.stop())
         streamRef.current = null
+        recordingStartedAtRef.current = null
       }
       recorder.onstop = () => {
+        const duration = recordingStartedAtRef.current === null
+          ? elapsedSeconds
+          : (Date.now() - recordingStartedAtRef.current) / 1000
         const actualMimeType = recorder.mimeType || mimeType || 'audio/webm'
         const blob = new Blob(chunksRef.current, { type: actualMimeType })
         const file = new File([blob], `recording-${Date.now()}.${recordingExtension(actualMimeType)}`, {
@@ -102,20 +141,26 @@ export default function App() {
         stream.getTracks().forEach((track) => track.stop())
         streamRef.current = null
         recorderRef.current = null
+        recordingStartedAtRef.current = null
         setIsRecording(false)
+        setElapsedSeconds(Math.floor(duration))
+        setAudioDuration(duration)
         if (file.size === 0) {
           setStatus('No audio was captured. Please record again.')
           return
         }
         setAudio(file)
         setResults([])
-        setStatus(`Recording ready: ${file.name}`)
+        setStatus(`Recording ready (${formatDuration(duration)}). Listen to it before transcribing.`)
       }
       recorder.start()
       setAudio(null)
+      setAudioDuration(null)
+      setElapsedSeconds(0)
       setResults([])
+      recordingStartedAtRef.current = Date.now()
       setIsRecording(true)
-      setStatus('Recording… click Stop recording when finished.')
+      setStatus('Recording…')
     } catch (error) {
       setStatus(
         error instanceof Error && error.name === 'NotAllowedError'
@@ -176,17 +221,84 @@ export default function App() {
             <button type="button" className="stop-button" onClick={stopRecording} disabled={!isRecording || isSubmitting}>
               Stop recording
             </button>
+            {isRecording && <span className="live-duration"><span className="live-dot" />{formatDuration(elapsedSeconds)}</span>}
           </div>
-          <small className="input-hint">Your browser will ask for microphone permission.</small>
+          <small className="input-hint">
+            {isRecording ? 'Recording in progress. Stop when you are done.' : 'Your browser will ask for microphone permission.'}
+          </small>
         </div>
 
         <div className="input-divider"><span>or upload a file</span></div>
 
-        <label className="upload">
-          <span>Audio file</span>
-          <input type="file" accept="audio/*,.webm" onChange={chooseAudio} disabled={isRecording || isSubmitting} />
-          <strong>{audio?.name || 'Choose WAV, MP3, FLAC, OGG, M4A, or WebM'}</strong>
-        </label>
+        <div className="upload">
+          <span className="input-heading">Audio file</span>
+          <input
+            ref={fileInputRef}
+            className="file-input"
+            type="file"
+            accept="audio/*,.webm"
+            onChange={chooseAudio}
+            disabled={isRecording || isSubmitting}
+          />
+          <div className="upload-row">
+            <button
+              type="button"
+              className="browse-button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isRecording || isSubmitting}
+            >
+              <span aria-hidden="true">↑</span>
+              Choose audio
+            </button>
+            <span className="upload-hint">WAV, MP3, FLAC, OGG, M4A, or WebM</span>
+          </div>
+          {audio && (
+            <div className="audio-preview">
+              <div className="audio-file-heading">
+                <div className="audio-file-icon" aria-hidden="true">♫</div>
+                <div className="audio-file-info">
+                  <strong title={audio.name}>{audio.name}</strong>
+                  <small>
+                    {(audio.size / (1024 * 1024)).toFixed(2)} MB
+                    {audioDuration !== null && ` · ${formatDuration(audioDuration)}`}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="remove-audio"
+                  aria-label="Remove selected audio"
+                  title="Remove audio"
+                  onClick={() => {
+                    setAudio(null)
+                    setAudioDuration(null)
+                    setElapsedSeconds(0)
+                    setResults([])
+                    setStatus('Audio removed. Record or choose another file.')
+                    if (fileInputRef.current) fileInputRef.current.value = ''
+                  }}
+                  disabled={isSubmitting}
+                >
+                  ×
+                </button>
+              </div>
+              {audioUrl && (
+                <audio
+                  className="audio-player"
+                  controls
+                  preload="metadata"
+                  src={audioUrl}
+                  onLoadedMetadata={(event) => {
+                    const duration = event.currentTarget.duration
+                    if (Number.isFinite(duration)) setAudioDuration(duration)
+                  }}
+                >
+                  Your browser does not support audio playback.
+                </audio>
+              )}
+              <small className="preview-hint">Listen to your audio before sending it for transcription.</small>
+            </div>
+          )}
+        </div>
 
         <fieldset>
           <legend>Model</legend>
