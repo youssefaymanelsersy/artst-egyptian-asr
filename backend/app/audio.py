@@ -1,6 +1,7 @@
 """Safe upload persistence and audio decoding for inference requests."""
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import tempfile
@@ -13,6 +14,8 @@ import soundfile as sf
 from fastapi import UploadFile
 
 from .errors import AudioValidationError
+
+logger = logging.getLogger(__name__)
 
 SAMPLE_RATE = 16_000
 READ_CHUNK_BYTES = 1024 * 1024
@@ -35,16 +38,23 @@ def load_audio(path: Path) -> np.ndarray:
             waveform = librosa.resample(waveform, orig_sr=sample_rate, target_sr=SAMPLE_RATE)
     except Exception:
         # Use FFmpeg directly for browser recordings such as WebM/Opus.
-        decoded = subprocess.run(
-            [
-                "ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
-                "-f", "f32le", "-acodec", "pcm_f32le",
-                "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1",
-            ],
-            check=True,
-            capture_output=True,
-            timeout=120,
-        )
+        try:
+            decoded = subprocess.run(
+                [
+                    "ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
+                    "-f", "f32le", "-acodec", "pcm_f32le",
+                    "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1",
+                ],
+                check=True,
+                capture_output=True,
+                timeout=120,
+            )
+        except subprocess.CalledProcessError as error:
+            logger.error(
+                "FFmpeg could not decode the uploaded audio: %s",
+                error.stderr.decode("utf-8", errors="replace")[-2000:],
+            )
+            raise
         waveform = np.frombuffer(decoded.stdout, dtype=np.float32)
     if waveform.size == 0:
         raise AudioValidationError("The uploaded audio contains no samples.")
@@ -81,6 +91,12 @@ async def prepare_upload(upload: UploadFile, *, max_upload_mb: int, max_audio_se
     except AudioValidationError:
         raise
     except Exception as error:
+        logger.exception(
+            "Audio upload decoding failed (filename=%r, content_type=%r, bytes=%d)",
+            upload.filename,
+            upload.content_type,
+            saved_bytes,
+        )
         raise AudioValidationError("Could not decode this audio file.") from error
     finally:
         await upload.close()
