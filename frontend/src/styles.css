@@ -17,6 +17,20 @@ header > p:not(.eyebrow) { color: #b5c3d8; font-size: 1.1rem; }
 .eyebrow { margin: 0; color: #7bc6ff; font-size: .76rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .panel { border: 1px solid #263c5a; border-radius: 18px; background: #101d31; box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
 .controls { display: grid; gap: 22px; padding: 26px; }
+.audio-inputs { display: grid; gap: 14px; }
+.audio-inputs h2 { margin: 0; font-size: 1rem; }
+.input-divider { display: flex; align-items: center; gap: 12px; color: #8094ae; font-size: .8rem; }
+.input-divider::before, .input-divider::after { content: ""; height: 1px; flex: 1; background: #263c5a; }
+.recorder { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.record-button, .stop-button { border: 1px solid #426487; border-radius: 10px; padding: 10px 14px; color: #ddebff; background: #172a43; font-weight: 700; }
+.record-button { display: inline-flex; align-items: center; gap: 8px; }
+.record-button:disabled { opacity: .55; cursor: not-allowed; }
+.record-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff6b75; }
+.stop-button { border-color: #a34c58; color: #ffdce0; }
+.recording-indicator { display: inline-flex; align-items: center; gap: 8px; color: #ff9da5; font-size: .9rem; font-weight: 700; }
+.recording-indicator .record-dot { animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.recorder-hint { margin: 0; color: #9fb0c8; font-size: .85rem; }
 .upload { display: grid; gap: 8px; color: #dfeaff; }
 .upload input { max-width: 100%; }
 .upload strong { color: #94a8c2; font-size: .9rem; overflow-wrap: anywhere; }
