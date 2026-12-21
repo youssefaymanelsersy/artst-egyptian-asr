@@ -46,8 +46,8 @@ export default function App() {
   const recordingStartedAtRef = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const whisperReady = useMemo(
-    () => models.find((model) => model.name === 'whisper')?.status === 'ready',
+  const whisperAvailable = useMemo(
+    () => ['configured', 'ready'].includes(models.find((model) => model.name === 'whisper')?.status ?? ''),
     [models],
   )
 
@@ -179,7 +179,7 @@ export default function App() {
       setStatus('Record or choose an audio file first.')
       return
     }
-    if (compare && !whisperReady) {
+    if (compare && !whisperAvailable) {
       setStatus('Whisper is not integrated yet, so comparison is unavailable.')
       return
     }
@@ -305,6 +305,12 @@ export default function App() {
           {(['artst', 'whisper'] as ModelName[]).map((name) => {
             const model = models.find((item) => item.name === name)
             const ready = model?.status === 'ready'
+            const available = ready || (name === 'whisper' && model?.status === 'configured')
+            const modelStatus = ready
+              ? 'Ready'
+              : model?.status === 'configured'
+                ? 'Available · loads on first use'
+                : model?.detail || 'Not configured'
             return (
               <label className="choice" key={name}>
                 <input
@@ -312,18 +318,18 @@ export default function App() {
                   name="model"
                   value={name}
                   checked={selectedModel === name}
-                  disabled={!ready}
+                  disabled={!available}
                   onChange={() => setSelectedModel(name)}
                 />
                 <span>{readableModel(name)}</span>
-                <small>{ready ? 'Ready' : model?.detail || 'Not configured'}</small>
+                <small>{modelStatus}</small>
               </label>
             )
           })}
         </fieldset>
 
         <label className="compare">
-          <input type="checkbox" checked={compare} disabled={!whisperReady} onChange={(event) => setCompare(event.target.checked)} />
+          <input type="checkbox" checked={compare} disabled={!whisperAvailable} onChange={(event) => setCompare(event.target.checked)} />
           Compare both models on this audio
         </label>
 
