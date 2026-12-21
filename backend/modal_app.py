@@ -28,9 +28,10 @@ image = (
     .add_local_dir(ROOT / "app", remote_path="/root/app", copy=True)
     .workdir("/root")
     .env({
-    "HF_HOME": "/root/.cache/huggingface",
-    "CORS_ORIGINS": "http://localhost:5173,https://artst-egyptian-asr.vercel.app",
-})
+        "HF_HOME": "/root/.cache/huggingface",
+        "WHISPER_MODEL_ID": "/root/.cache/huggingface/whisper-small-egyptian-masc",
+        "CORS_ORIGINS": "http://localhost:5173,https://artst-egyptian-asr.vercel.app",
+    })
 )
 
 @app.function(
@@ -40,7 +41,8 @@ image = (
     scaledown_window=120,
     volumes={"/root/.cache/huggingface": model_cache},
     env={
-        "CORS_ORIGINS": "http://localhost:5173,https://artst-egyptian-asr.vercel.app"
+        "CORS_ORIGINS": "http://localhost:5173,https://artst-egyptian-asr.vercel.app",
+        "WHISPER_MODEL_ID": "/root/.cache/huggingface/whisper-small-egyptian-masc",
     },
 )
 @modal.asgi_app()
