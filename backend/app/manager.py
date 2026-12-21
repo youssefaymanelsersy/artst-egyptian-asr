@@ -28,14 +28,17 @@ class ModelManager:
             beams=settings.artst_num_beams,
             max_length=settings.artst_max_length,
         )
-        self.whisper = WhisperEngine(settings.whisper_model_id)
+        self.whisper = WhisperEngine(
+            settings.whisper_model_id,
+            device_preference=settings.device,
+        )
         self._states = {
             "artst": ModelState("artst", settings.artst_model_id, "configured"),
             "whisper": ModelState(
                 "whisper",
                 settings.whisper_model_id,
                 "configured" if settings.whisper_model_id else "unconfigured",
-                None if settings.whisper_model_id else "Awaiting the teammate's final checkpoint and inference settings.",
+                None if settings.whisper_model_id else "WHISPER_MODEL_ID is not configured.",
             ),
         }
 
@@ -61,8 +64,25 @@ class ModelManager:
             if state.status != "ready":
                 raise ModelUnavailableError("ArTST is not ready. Check /health for the loading error.")
             return self.artst.transcribe(waveform), self.artst.model_id
+
         if model_name == "whisper":
-            raise ModelUnavailableError(
-                "Whisper is not available until its final checkpoint and inference settings are integrated."
-            )
+            state = self._states["whisper"]
+            if not self.settings.whisper_model_id:
+                raise ModelUnavailableError("Whisper is not configured. Set WHISPER_MODEL_ID.")
+            if state.status != "ready":
+                with self._lock:
+                    if state.status != "ready":
+                        state.status = "loading"
+                        try:
+                            self.whisper.load()
+                        except Exception as error:
+                            state.status = "error"
+                            state.detail = str(error)
+                            raise ModelUnavailableError(
+                                f"Whisper could not be loaded: {error}"
+                            ) from error
+                        state.status = "ready"
+                        state.detail = None
+            return self.whisper.transcribe(waveform), self.whisper.model_id
+
         raise ModelUnavailableError(f"Unknown model: {model_name}")
