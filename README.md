@@ -4,6 +4,8 @@ Implementation of **Djanibekov et al., "Dialectal Coverage and Generalization in
 
 **Model weights:** https://huggingface.co/youssefayman1/artst-egyptian-asr
 
+**To Test The Fine-tuned Models:** https://artst-egyptian-asr.vercel.app/
+
 ## Results (MGB-3 Egyptian test, 116 clips / 0.81 h, never seen in training)
 
 | Model | Decoding | WER ↓ | CER ↓ |
